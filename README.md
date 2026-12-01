@@ -1,147 +1,113 @@
+<div align="center">
+
 # SkillLens
 
-SkillLens 是一个本地 Agent Skills 上下文体检与场景管理器。多个工具各自安装技能后，同名副本和近似描述可能同时进入上下文。SkillLens 将各目录放到一张表里，估算当前启用集合的开销，列出可能被截断的技能，并在每次启停前展示预算与路径的变化。
+**本地跨平台 Agent Skills 上下文体检与场景管理器**
 
-**版本 0.1.0** · Python 3.10+ 标准库 · 原生 HTML、CSS 与 ES Modules · MIT
+[![Online Demo](https://img.shields.io/badge/Live_Demo-立即在线体验-21aa96?style=for-the-badge)](https://wt2002001-cpu.github.io/SkillLens/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B_零依赖-3776ab?style=for-the-badge)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge)](LICENSE)
 
-![SkillLens 总览，预算占用 103.7%，含截断水位线、场景快捷切换与消耗排行](docs/assets/dashboard.png)
+[**👉 3 秒在线体验 Demo（无需安装）**](https://wt2002001-cpu.github.io/SkillLens/) · [**快速启动**](#-30-秒本地启动) · [**核心功能**](#-核心功能) · [**安全说明**](#-安全与设计)
 
-## 快速开始
+</div>
 
-### 管理自己的本地 Skills
+<br>
 
-Windows 可双击仓库中的 `启动 SkillLens.cmd`，默认端口为 8765。也可在仓库根目录执行以下命令。默认在本机启动服务并打开浏览器，按 `Ctrl+C` 结束服务。
+![SkillLens 工作台预览](docs/assets/dashboard.png)
 
-```sh
+---
+
+## 为什么做 SkillLens？
+
+当你同时使用 Antigravity / Gemini、Claude Code、Codex、Cursor 等多个 AI 编程与科研工具，本地往往很快就会攒下几十甚至上百个 `SKILL.md`。随之而来的是三个常见却很难察觉的问题：
+
+1. **上下文悄悄超限**：冗长的技能描述不断挤占系统提示词预算，排在后面的技能会被 Agent 静默截断。
+2. **重名与抢触发**：不同目录下装了同名副本或描述高度相似的技能，Agent 经常调错工具。
+3. **不敢随便清理**：换任务想精简技能列表，但直接删文件夹又怕以后找不回来。
+
+**SkillLens** 把所有本地 Skills 目录收进同一个工作台：先帮你算清上下文开销和触发冲突，再用**零删除、可预览、可撤销**的方式按场景一键切换。
+
+---
+
+## ✨ 核心功能
+
+- **跨目录统一扫描与无损启停**
+  自动聚合多个 Agent 工具目录。停用技能时仅移入同级 `.disabled/` 目录，绝不删除任何文件；每次操作前提供 **Dry-Run 预算与路径预览**，执行后支持 **一键撤销**，并可随时在右侧抽屉查看 `SKILL.md` 原文与目录结构。
+- **上下文预算仪表盘与截断预警**
+  实时统计已启用 Skills 的总字符数与中英双语估算 Token，支持自定义预算上限与快捷档位（`16K / 32K / 48K / 64K` 字符或 `4K / 8K / 12K / 16K` Token），直观标出 **Token 杀手** 与超出预算红线的 **截断风险项**。
+- **重名覆盖与抢触发冲突体检**
+  自动识别跨目录同名副本，并基于中英双语加权 TF-IDF 检测触发描述高度重叠的技能组，列出共享触发词与精简建议，支持一键预览停用较重项。
+- **场景预设（Presets）一键切换**
+  内置「科研写作」「数据分析」「长文档办公」「精简模式」「全部启用」五套预设，切换前实时预估上下文占用率变化；支持将当前启用集合保存为自定义预设。
+
+---
+
+## 🚀 30 秒本地启动
+
+后端仅依赖 **Python 3.10+ 标准库**，前端为原生 HTML / CSS / ES Modules——**无需 `pip install`，无需 `npm install`**。
+
+```bash
+git clone https://github.com/wt2002001-cpu/SkillLens.git
+cd SkillLens
 python -m skilllens
 ```
 
-打开 [本地工作台](http://127.0.0.1:8765/)。打开 [健康检查](http://127.0.0.1:8765/api/health) 应返回 `ok: true`、`mode: "local"` 和版本号。只读体检会扫描已启用的目录，移动技能需要在界面预览后确认。
+启动后自动打开 `http://127.0.0.1:8765/`（Windows 用户也可直接双击根目录的 `启动 SkillLens.cmd`）。
 
-### 只体验示例
+默认自动扫描以下目录，也可在界面「技能管理 → 管理目录」中随时增删自定义路径：
 
-直接打开在线静态演示（无需安装任何环境）：[在线 Demo（GitHub Pages）](https://wt2002001-cpu.github.io/SkillLens/)
+- `~/.agents/skills`（Agents 通用）
+- `~/.gemini/config/skills`（Gemini / Antigravity）
+- `~/.claude/skills`（Claude Code）
+- `~/.codex/skills`（Codex）
+- `~/.cursor/skills`（Cursor）
 
-也可以在仓库根目录启动静态站点，仅加载项目自带的 28 个示例。
+---
 
-```sh
-python -m http.server 8799 --bind 127.0.0.1 --directory docs
+## 🛡 安全与设计
+
+- **绝不删除用户文件**：所有启停操作仅在 `<root>/<skill>` 与 `<root>/.disabled/<skill>` 之间执行同卷无覆盖移动，自动跳过符号链接与重解析点，批量移动失败时自动回滚。
+- **本地优先**：服务默认仅监听 `127.0.0.1` 回环地址，并校验同源请求；全部扫描与计算均在本机完成，不上传任何数据。
+- **单代码源双模式**：本地服务与 GitHub Pages 共享同一套 `docs/` 前端。检测到本地服务时操作真实目录；脱离后端静态托管时自动切换为内置 28 个脱敏示例的 **在线 Demo 模式**。
+- **大目录友好**：列表扫描仅读取 `SKILL.md` 并带轻量缓存，目录文件树延迟至打开单技能详情时按需读取，200+ 技能环境下也能毫秒级响应。
+
+---
+
+<details>
+<summary><b>开发者与技术参考（CLI 参数 / Token 估算口径 / 运行测试）</b></summary>
+
+### 命令行参数
+
+```bash
+python -m skilllens [--host 127.0.0.1] [--port 8765] [--roots DIR1 DIR2 ...] [--only-custom-roots] [--no-browser]
 ```
 
-打开 [本机静态 Demo](http://127.0.0.1:8799/)。试选「科研写作」，在 Dry-Run 中核对两列路径和预算，确认切换后再点顶栏的「撤销」。顶栏的「重置示例」可恢复初始状态。
+- 配置文件默认保存于 `~/.skilllens/config.json`，可通过环境变量 `SKILLLENS_CONFIG_DIR` 指定自定义目录。
+- 仅本地体验静态 Demo（不扫描本机目录）：
+  ```bash
+  python -m http.server 8799 --bind 127.0.0.1 --directory docs
+  ```
 
-| 示例状态 | 启用数 | 字符预算占用 | 重名组 | 触发重叠组 |
-| --- | ---: | ---: | ---: | ---: |
-| 初始体检 | 24 / 28 | 16,590 / 16,000（103.7%） | 1 | 3 |
-| 科研写作 | 7 / 28 | 37.0% | 0 | 0 |
-| 精简模式 | 5 / 28 | 6.1% | 0 | 0 |
+### 上下文开销与 Token 估算口径
 
-初始集合估算为 **3,423 Token**，包含 **3 个 Token 杀手**和 **3 个字符预算截断风险项**。文献综述与跨部门编排两个示例有意把逐项核对说明写入 Frontmatter，以展示过长描述的真实开销。所有数值都由当前集合即时计算。
+- **单条元数据字符数**：`len(name) + len(description) + 16`（含结构模板开销）。
+- **中英双语估算 Token**：`ceil(1.0 × CJK字符 + 1.3 × 英文词 + 0.5 × 其他非空白字符) + 6`。
+- **预算与阈值默认值**：本地模式默认 `32,000` 字符 / `8,000` Token，Token 杀手默认阈值 `650` 字符或 `180` Token（均可于界面实时调整）；在线 Demo 默认使用 `16,000` 字符紧凑档位以便直接展示截断预警。
+- 前后端分析引擎（`skilllens/analyzer.py` 与 `docs/js/analyzer.js`）保持逐码点一致。
 
-## 四个工作视图
+### 运行测试
 
-| 视图 | 可执行的操作 |
-| --- | --- |
-| 体检总览 | 调整字符或 Token 预算与阈值，查看按加载顺序累加的水位线，定位开销最高的 8 项并预览停用。 |
-| 技能管理 | 跨目录搜索、筛选、排序和批量启停。在原文抽屉中核对 Frontmatter、路径、文件清单和解析警告。 |
-| 冲突体检 | 检查同名副本，以及基于中英文加权 TF-IDF 的触发描述重叠。可预览保留主目录副本或停用组内最重项。 |
-| 场景预设 | 使用科研写作、数据分析、长文档办公、精简模式和全部启用五套内置 Preset，或从当前集合创建、编辑自己的 Preset。 |
+所有测试均在临时目录隔离运行，不会读取或修改本机真实 Skills 目录：
 
-## 双模式架构
-
-```mermaid
-flowchart TD
-    UI["docs/ · 同一套浏览器界面"] --> Detect{"探测 api/health"}
-    Detect -->|"本机服务可用"| API["Python REST API"]
-    API --> Scan["解析 SKILL.md、扫描目录"]
-    Scan --> PY["Python 预算与冲突分析"]
-    API --> Move["Dry-Run、同卷移动与撤销"]
-    Move --> Roots["已配置根目录及其 .disabled/"]
-    Detect -->|"静态托管或探测超时"| Demo["28 个内置示例"]
-    UI -->|"?mode=demo"| Demo
-    Demo --> JS["浏览器 JavaScript 预算与冲突分析"]
-    JS --> Store["localStorage · 示例状态"]
-```
-
-本地服务和 GitHub Pages 直接提供 `docs/`。探测超时为 800 毫秒，静态站点通过 `docs/api/health` 声明 Demo 模式。示例启停、设置、预设和最多 20 条撤销记录保存在 `skilllens_demo_state_v1`。主题偏好单独保存。本地工作台顶栏可随时进入 Demo 预览并返回。
-
-本地默认预算为 32,000 字符 / 8,000 Token，Demo 初始预算为 16,000 字符 / 4,000 Token。已有设置按保存值加载。
-
-列表仅读取顶层元数据，按清单路径、纳秒修改时间和大小缓存解析结果。打开详情才统计附件，最多展示 500 项、遍历 5,000 项；达到遍历上限时显示已统计的数量和大小下限。
-
-### 分析口径
-
-- 每项元数据字符数等于名称长度、描述长度与 16 字符结构开销之和。字符按 Unicode 码点计数。
-- Token 估算将规定范围内的中日韩字符数乘以 1.0，ASCII 词数乘以 1.3，其他非空白字符数乘以 0.5，合计后向上取整，每个技能另加 6 Token。
-- 占用率低于 75% 为健康，75% 起为预警，95% 起为紧张。启用项按目录顺序、忽略大小写的文件夹名、稳定 ID 累加，超过预算的首项及后续项标为截断风险。这是用于比较场景的加载顺序模拟。
-- 描述达到 650 字符或估算达到 180 Token 的启用项，默认标为 Token 杀手。冲突配对仅使用启用项，词频稀有度的统计覆盖全部已扫描项。
-
-## 本地目录与文件安全
-
-默认按顺序发现 `~/.agents/skills`、`~/.gemini/config/skills`、`~/.claude/skills`、`~/.codex/skills`、`~/.cursor/skills`。在「技能管理 → 管理目录」可添加、暂停扫描或移除目录配置。命令行支持以下参数。
-
-```text
-python -m skilllens [--host 127.0.0.1] [--port 8765]
-                    [--roots DIR1 DIR2 ...] [--only-custom-roots] [--no-browser]
-```
-
-- **移动范围**固定为 `<root>/<folder>` 与 `<root>/.disabled/<folder>` 之间。技能 ID 始终为 `root_id::folder_name`。业务操作对技能文件实行零删除。
-- **Dry-Run** 只读取当前状态。执行前再次解析路径、校验配置的根目录、检查同名目标和预览是否过期。符号链接和 Windows 重解析点会被跳过。只要有一项阻塞，整批操作即停止。
-- **失败回滚**按已完成移动的逆序恢复，每项都重新检查目标。回滚若遇到占用或同名目录，界面会列出需要核对的项目。Windows 使用禁止覆盖的重命名，Linux 和 macOS 使用系统提供的排他重命名接口，跨卷或缺少该接口时返回错误。
-- **撤销**可恢复最近 20 次成功移动。本地撤销栈属于当前服务进程，启停状态由磁盘上的实际目录位置决定。
-- **配置**默认为 `~/.skilllens/config.json`。环境变量 `SKILLLENS_CONFIG_DIR` 可改用专用目录。读取兼容 UTF-8 BOM 和 CRLF，写入使用 UTF-8 与 LF。HTTP 默认仅监听 `127.0.0.1`。
-
-本地内置预设优先精确匹配样例名称，同名时取加载顺序中的第一份。命中不足两项时使用中英文关键词，精简模式选取最多六个低开销、无冲突的候选项。自定义预设支持稳定 ID 或名称精确匹配。
-
-## 隔离验证
-
-以下命令会创建临时配置和技能目录，启动所需的回环服务，测试结束后关闭进程并清理测试目录。
-
-```sh
+```bash
 python -m unittest discover -s tests -v
 ```
 
-浏览器用例使用系统中已有的 Chrome、Edge 或 Chromium，创建独立的临时浏览器配置。可通过 `SKILLLENS_TEST_BROWSER` 指定其可执行文件。缺少浏览器时，`unittest` 会标明跳过的浏览器用例。单独复现双端一致性与界面联调可使用以下命令。
+</details>
 
-```sh
-python -m unittest discover -s tests -p test_browser_parity.py -v
-python -m unittest discover -s tests -p test_browser_workflows.py -v
-```
+---
 
-验收默认使用随机空闲回环端口。设置 `SKILLLENS_TEST_FIXED_PORTS=1` 后，界面联调使用静态端口 `8799` 和本地端口 `8766`。若要手动观察真实目录的移动和撤销，在 PowerShell 中运行以下隔离示例，再打开 [临时本地工作台](http://127.0.0.1:8766/)。
+## 🙏 致谢与协议
 
-```powershell
-@'
-import os
-import subprocess
-import sys
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-with TemporaryDirectory() as tmp:
-    base = Path(tmp)
-    root = base / "skills"
-    sample = root / "notes"
-    sample.mkdir(parents=True)
-    (sample / "SKILL.md").write_text(
-        "---\nname: notes\ndescription: Summarize meeting notes.\n---\n\nMeeting notes.\n",
-        encoding="utf-8", newline="\n",
-    )
-    env = dict(os.environ, SKILLLENS_CONFIG_DIR=str(base / "config"))
-    subprocess.run([sys.executable, "-m", "skilllens", "--roots", str(root),
-                    "--only-custom-roots", "--no-browser", "--port", "8766"], env=env)
-'@ | python -
-```
-
-## 发布到 GitHub Pages
-
-将项目推送到 GitHub 仓库的 `main` 分支，在 **Settings → Pages → Build and deployment** 选择一种发布方式。
-
-1. **分支发布**。在 **Source** 选择 **Deploy from a branch**，选 `main` 和 `/docs`，点击 **Save**。`docs/.nojekyll` 保留静态资源的原始目录布局。[GitHub 发布源说明](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-2. **Actions 发布**。在 **Source** 选择 **GitHub Actions**，然后在 **Actions → Deploy SkillLens Demo → Run workflow** 选择 `main`，或推送一次 `docs/` 的变更。仓库自带工作流读取 Pages 的来源配置，在 Actions 模式下只上传 `docs/`，成功后的 `github-pages` 环境会显示站点地址。[工作流](.github/workflows/pages.yml) · [GitHub 自定义工作流说明](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
-
-发布成功后打开 **Settings → Pages → Visit site**，确认顶栏显示「在线 Demo」并可访问 [https://wt2002001-cpu.github.io/SkillLens/](https://wt2002001-cpu.github.io/SkillLens/)。
-
-## 致谢与协议
-
-感谢下列项目提供多目录统一管理与 `.disabled/` 无损停用的思路启发。SkillLens 按本仓库规格 clean-room 独立实现，采用 MIT License。[xingkongliang/skills-manager](https://github.com/xingkongliang/skills-manager) · [abubakarsiddik31/skill-manager](https://github.com/abubakarsiddik31/skill-manager) · [MIT License](LICENSE)
+多目录统一管理与 `.disabled/` 无损停用的设计思路受到 [xingkongliang/skills-manager](https://github.com/xingkongliang/skills-manager) 与 [abubakarsiddik31/skill-manager](https://github.com/abubakarsiddik31/skill-manager) 的启发。SkillLens 为独立 clean-room 实现，基于 [MIT License](LICENSE) 开源。
