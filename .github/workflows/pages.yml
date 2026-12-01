@@ -1,0 +1,71 @@
+name: Deploy SkillLens Demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: skilllens-pages
+  cancel-in-progress: false
+
+jobs:
+  source:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      mode: ${{ steps.site.outputs.mode }}
+    steps:
+      - name: Check configured Pages source
+        id: site
+        shell: python
+        env:
+          PAGES_TOKEN: ${{ github.token }}
+        run: |
+          import json
+          import os
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          endpoint = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/pages"
+          request = Request(endpoint, headers={"Authorization": "Bearer " + os.environ["PAGES_TOKEN"],
+                                               "Accept": "application/vnd.github+json"})
+          try:
+              with urlopen(request, timeout=20) as response:
+                  mode = json.load(response).get("build_type", "legacy")
+          except HTTPError as exc:
+              if exc.code != 404:
+                  raise
+              mode = "unconfigured"
+          print("Pages publishing source:", mode)
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8", newline="\n") as output:
+              print("mode=" + mode, file=output)
+
+  deploy:
+    needs: source
+    if: needs.source.outputs.mode == 'workflow'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+      - name: Deploy static site
+        id: deployment
+        uses: actions/deploy-pages@v4
